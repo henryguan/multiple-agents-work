@@ -47,6 +47,51 @@ git worktree remove .claude/worktrees/pricing
 git branch -d worktree-pricing
 ```
 
+## Q&A: common questions from a new developer
+
+**Q (new developer): Do I have to use `claude --worktree pricing`? What really happens?**
+No. It is a shortcut for plain git plus launching Claude. Manually:
+```bash
+git worktree add -b worktree-pricing .claude/worktrees/pricing   # new branch + folder
+cd .claude/worktrees/pricing && claude
+```
+The new folder has a small `.git` file pointing back to the main repo's `.git/worktrees/pricing/`. History is shared; only working files, index and HEAD are separate. Inspect with `git worktree list`.
+
+**Q (new developer): I ran `claude --worktree export` but cannot find `.claude/worktrees/export`.**
+The worktree goes under `.claude/` of the git repo you launched from. If `shop-demo` is its own repo nested inside another, launching from the outer folder creates the worktree there, without the demo code. Run it from `shop-demo`.
+
+**Q (new developer): Claude fixed the code, but I see no change in `shop-demo`.**
+The fix is committed on branch `worktree-pricing`, and `shop-demo` is on `main`. A clean `git status` inside the worktree is normal because the change is committed. Compare with `git diff main...worktree-pricing`, then `git merge worktree-pricing` to bring it in.
+
+**Q (new developer): Will `/exit` ask whether to keep the worktree?**
+Depends on its state, not on the exit method:
+- Has work (changed files or new commits): you are asked keep or remove.
+- Clean and unnamed session: removed silently, with its branch.
+- Clean and named session: you are asked.
+
+Commit before exiting if the worktree matters.
+
+**Q (new developer): How do I come back to a kept worktree, and where is the session ID?**
+Resume from the main checkout: `claude --worktree pricing --resume <session-id>`. Sessions are saved per launch directory under `~/.claude/projects/`, so `claude --resume` run from inside the worktree folder shows no picker, because its folder is empty. Run it from `shop-demo` instead, or find the ID with `ls -t ~/.claude/projects/<shop-demo folder>/` (the newest `.jsonl` filename). `claude --continue` resumes the latest session in the current folder.
+
+## Avoiding merge conflicts
+
+Worktrees isolate files while agents work, but the branches still have to be merged. If two agents edit the same lines, git stops at merge time. Conflict risk is decided when you plan the split, not by the tooling.
+
+**Q (new developer): Agents work on different branches. Won't their code conflict when merged back? What is the best practice?**
+Yes, it can. Best practices:
+
+1. **Split by file or module, not by feature.** Tell each agent which files it may edit.
+2. **Keep tasks small and independent.** If B needs A's output, run them in order or use one agent.
+3. **Isolate shared files** (routers, config, lockfiles, `__init__.py`, manifests). Let one agent or you own them.
+4. **Give each agent a check it can run**, such as failing tests. After each merge, run the full suite: two clean merges can still break each other.
+5. **Merge one branch at a time and update the next first** (`git rebase main` or `git merge main`). Conflicts then appear in small pieces, and the agent that wrote the code can resolve them.
+6. **Branch from an up-to-date base and keep branches short-lived.**
+7. **Start with two or three agents.** Your review and merge time is the limit.
+8. **Review each diff** (`git diff main...worktree-x`) before merging. Agents can edit outside their assigned files.
+
+Worktrees fix isolation, not coordination. If the work can't be split cleanly, use fewer agents, or a lead agent that sequences the steps.
+
 ## Letting a lead agent do it
 
 | Tool | How to start |
