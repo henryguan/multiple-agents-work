@@ -74,7 +74,7 @@ Commit before exiting if the worktree matters.
 **Q (new developer): How do I come back to a kept worktree, and where is the session ID?**
 Resume from the main checkout: `claude --worktree pricing --resume <session-id>`. Sessions are saved per launch directory under `~/.claude/projects/`, so `claude --resume` run from inside the worktree folder shows no picker, because its folder is empty. Run it from `shop-demo` instead, or find the ID with `ls -t ~/.claude/projects/<shop-demo folder>/` (the newest `.jsonl` filename). `claude --continue` resumes the latest session in the current folder.
 
-## Avoiding merge conflicts
+## Best practices
 
 Worktrees isolate files while agents work, but the branches still have to be merged. If two agents edit the same lines, git stops at merge time. Conflict risk is decided when you plan the split, not by the tooling.
 
@@ -92,6 +92,8 @@ Yes, it can. Best practices:
 
 Worktrees fix isolation, not coordination. If the work can't be split cleanly, use fewer agents, or a lead agent that sequences the steps.
 
+An easy first try on your own repo is one agent building a feature while another reviews a different branch without editing anything.
+
 ## Letting a lead agent do it
 
 | Tool | How to start |
@@ -101,14 +103,5 @@ Worktrees fix isolation, not coordination. If the work can't be split cleanly, u
 | Copilot CLI | `/fleet Fix the three failing test files, one subagent per file`. Its subagents work in one shared set of files, so give each a different file. |
 
 You can also mix tools. Create a folder with `git worktree add ../shop-export -b export`, then run `codex` or `copilot` inside it.
-
-## What makes it work
-
-- **Split by file:** two agents editing the same code just moves the work into merge conflicts.
-- **Give each agent a check it can run**, such as tests. Otherwise you become the tester for all of them.
-- **Keep dependent steps in order:** if B needs A's result, use one agent.
-- **Start with two or three:** your review time becomes the limit, and usage multiplies with each agent.
-
-An easy first try on your own repo is one agent building a feature while another reviews a different branch without editing anything.
 
 Sources: [Claude Code: run agents in parallel](https://code.claude.com/docs/en/agents), [Claude Code: worktrees](https://code.claude.com/docs/en/worktrees)
